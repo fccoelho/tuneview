@@ -15,6 +15,9 @@ concurrency:
 jobs:
   build:
     name: Build and test
+    # Only version tags carry a package; other releases (the starter
+    # collection) hold data instead.
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

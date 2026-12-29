@@ -18,6 +18,9 @@ concurrency:
 jobs:
   build:
     name: ${{ matrix.name }}
+    # Only version tags get binaries; other releases (the starter collection)
+    # hold data instead.
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write  # attach the app to the release

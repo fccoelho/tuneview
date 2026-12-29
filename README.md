@@ -110,6 +110,22 @@ files. When adding a folder, each sub-folder name becomes the tune's volume
 Lyrics you add in TuneView are saved in the same file, so back it up rather
 than deleting it to rebuild: adding music again keeps them.
 
+### Starter collection
+
+To begin with a library instead of an empty one, download `leadsheets.sqlite`
+from the [starter collection release](https://github.com/fccoelho/tuneview/releases/tag/starter-collection):
+425 lead sheets from the [Modern Jazz Fake Book](https://effendi.me/jazz/)
+(volumes I–IV, arranged by 6EQUJ5, published there as free and open source).
+Put the file where TuneView keeps its library (see above), for example on
+Linux:
+
+```bash
+mkdir -p ~/.local/share/tuneview && mv ~/Downloads/leadsheets.sqlite ~/.local/share/tuneview/
+```
+
+TuneView adds to whatever it finds there, so your own imports and lyrics go in
+the same file.
+
 ## Run
 
 ```bash
