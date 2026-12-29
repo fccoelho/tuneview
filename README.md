@@ -60,7 +60,22 @@ attribution applies to the icon files only.
 
 ## Install
 
-Once published to PyPI, install TuneView as an isolated command with
+**Desktop app** (no Python needed): download the build for your system from the
+[latest release](https://github.com/fccoelho/tuneview/releases/latest) — Linux
+(`tuneview-<version>-linux-x86_64.tar.gz`), Windows
+(`…-windows-x86_64.zip`) or macOS (`…-macos-arm64.zip`, Apple Silicon) — and
+unpack it:
+
+- **Linux**: extract and run `./tuneview`. It needs GTK 3 and GStreamer, which
+  desktop distributions ship; the build is made on Ubuntu 24.04.
+- **Windows**: extract and run `tuneview.exe`. The app is not code-signed, so
+  SmartScreen asks for confirmation ("More info" → "Run anyway").
+- **macOS**: unzip and drag `TuneView.app` to Applications. The app is not
+  signed with Apple, so the first launch is blocked; allow it under System
+  Settings → Privacy & Security → Open Anyway, or run
+  `xattr -d com.apple.quarantine TuneView.app`.
+
+Or install TuneView as a Python package with
 [`uv tool install`](https://docs.astral.sh/uv/guides/tools/):
 
 ```bash
@@ -90,8 +105,9 @@ uv sync
 
 TuneView keeps leadsheets in a single SQLite file: `leadsheets.sqlite` in the
 project root when run from a checkout, or in your platform's data directory
-when installed (for example `~/.local/share/tuneview/leadsheets.sqlite` on
-Linux). Override it with `TUNEVIEW_DB`. It accepts MusicXML (`.musicxml`,
+when installed or run from a desktop build (for example
+`~/.local/share/tuneview/leadsheets.sqlite` on Linux). Override it with
+`TUNEVIEW_DB`. It accepts MusicXML (`.musicxml`,
 `.xml` or compressed `.mxl`) and MuseScore 3/4 scores (`.mscz`/`.mscx`,
 converted to MusicXML on import). It's created empty the first time you run
 TuneView.

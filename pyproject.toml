@@ -1,6 +1,6 @@
 [project]
 name = "tuneview"
-version = "0.7.0"
+version = "0.7.1"
 description = "A leadsheet viewer for musicians: melody, chords and lyrics on the music stand"
 authors = [{ name = "Flávio Codeço Coelho", email = "fccoelho@gmail.com" }]
 license = "GPL-3.0-only"
@@ -79,7 +79,7 @@ exclude = ["README.md"]
 # The `web` extra is what makes `TUNEVIEW_WEB=1` work from a pip install, but it
 # drags the whole browser client (some 90 MB) into a bundle that never imports it.
 [tool.flet.cleanup]
-package_files = ["flet_web"]
+package_files = ["flet_web", "flet_web-*.dist-info"]
 
 # `flet build` installs `project.dependencies` into the bundle, not the project
 # itself. `dev_packages` turns a *declared* dependency into a local path, so
