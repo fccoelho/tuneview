@@ -1,0 +1,134 @@
+name: Desktop binaries
+
+# Native desktop apps (Flet build) attached to every GitHub release. A manual
+# run builds the selected branch and keeps the result as a workflow artifact.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:  # try a branch without touching any release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: binaries-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write  # attach the app to the release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pinned rather than ubuntu-latest: the Linux app is linked against
+          # the runner's glibc, and an older one runs on more distributions.
+          - { os: ubuntu-24.04, target: linux, name: Linux }
+          - { os: windows-latest, target: windows, name: Windows }
+          - { os: macos-latest, target: macos, name: macOS (Apple Silicon) }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Check release tag matches the project version
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          uv run python - <<'PY'
+          import os
+          import pathlib
+          import tomllib
+
+          version = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"]
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          if version != tag:
+              raise SystemExit(f"release tag {tag!r} does not match pyproject version {version!r}")
+          print(f"Releasing version {version}")
+          PY
+
+      # Flet's own list for Linux apps (flet_cli.utils.linux_deps): GTK and
+      # GStreamer for the Flutter shell and audio, plus the compiler toolchain.
+      - name: Install Linux build tools
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            binutils clang cmake gstreamer1.0-alsa gstreamer1.0-gl gstreamer1.0-gtk3 \
+            gstreamer1.0-libav gstreamer1.0-plugins-bad gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-pulseaudio \
+            gstreamer1.0-qt5 gstreamer1.0-tools gstreamer1.0-x libasound2-dev \
+            libgstreamer-plugins-bad1.0-dev libgstreamer-plugins-base1.0-dev \
+            libgstreamer1.0-dev libgtk-3-dev libmpv-dev libsecret-1-0 libsecret-1-dev \
+            libunwind-dev lld llvm mpv ninja-build pkg-config
+
+      - name: Find the versions to cache
+        shell: bash
+        run: |
+          echo "FLUTTER_VERSION=$(uv run python -c 'import flet.version as v; print(v.flutter_version)')" >> "$GITHUB_ENV"
+          echo "FLET_VERSION=$(uv run python -c 'import flet.version as v; print(v.flet_version)')" >> "$GITHUB_ENV"
+
+      # `flet build` downloads Flutter to ~/flutter/<version> on first use.
+      - name: Cache the Flutter SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/flutter/${{ env.FLUTTER_VERSION }}
+          key: flutter-${{ runner.os }}-${{ env.FLUTTER_VERSION }}
+
+      - name: Cache the Flet build template
+        uses: actions/cache@v4
+        with:
+          path: ~/.flet/cache
+          key: flet-template-${{ runner.os }}-${{ env.FLET_VERSION }}
+
+      - name: Build
+        run: uv run flet build ${{ matrix.target }} --yes --log-format github
+
+      # Linux and Windows: the build directory holds the app, its libraries and
+      # data/. macOS: a TuneView.app bundle, which ditto packs losslessly.
+      - name: Package
+        shell: bash
+        run: |
+          version=$(uv run python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          case "${{ matrix.target }}" in
+            linux)
+              asset="tuneview-$version-linux-x86_64.tar.gz"
+              uv run python -c "import shutil; shutil.make_archive('tuneview-$version-linux-x86_64', 'gztar', 'build/linux')"
+              ;;
+            windows)
+              asset="tuneview-$version-windows-x86_64.zip"
+              uv run python -c "import shutil; shutil.make_archive('tuneview-$version-windows-x86_64', 'zip', 'build/windows')"
+              ;;
+            macos)
+              asset="tuneview-$version-macos-arm64.zip"
+              ditto -c -k --keepParent build/macos/TuneView.app "$asset"
+              ;;
+          esac
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ env.ASSET }}" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Keep as a workflow artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ASSET }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error

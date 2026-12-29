@@ -61,5 +61,35 @@ exclude = [
     "*.pyc",
 ]
 
+# Desktop binaries: `flet build linux|windows|macos` (see desktop/README.md and
+# .github/workflows/binaries.yml). Flet runs one flat module from the app
+# directory, so desktop/main.py is the entry point and the package itself is
+# installed into the bundle like a dependency.
+[tool.flet]
+org = "io.fccoelho" # bundle ID: io.fccoelho.tuneview
+product = "TuneView"
+company = "Flávio Codeço Coelho"
+copyright = "Copyright (C) 2026 Flávio Codeço Coelho"
+
+[tool.flet.app]
+path = "desktop"
+module = "main"
+exclude = ["README.md"]
+
+# `flet build` installs `project.dependencies` into the bundle, not the project
+# itself. `dev_packages` turns a *declared* dependency into a local path, so
+# `tuneview` is declared for each desktop target and pointed at this checkout.
+[tool.flet.dev_packages]
+tuneview = "."
+
+[tool.flet.linux]
+dependencies = ["tuneview"]
+
+[tool.flet.windows]
+dependencies = ["tuneview"]
+
+[tool.flet.macos]
+dependencies = ["tuneview"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
