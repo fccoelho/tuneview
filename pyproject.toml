@@ -76,6 +76,11 @@ path = "desktop"
 module = "main"
 exclude = ["README.md"]
 
+# The `web` extra is what makes `TUNEVIEW_WEB=1` work from a pip install, but it
+# drags the whole browser client (some 90 MB) into a bundle that never imports it.
+[tool.flet.cleanup]
+package_files = ["flet_web"]
+
 # `flet build` installs `project.dependencies` into the bundle, not the project
 # itself. `dev_packages` turns a *declared* dependency into a local path, so
 # `tuneview` is declared for each desktop target and pointed at this checkout.
